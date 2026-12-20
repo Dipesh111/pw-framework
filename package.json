@@ -1,0 +1,50 @@
+{
+  "name": "pw-automation-framework",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Production-grade Playwright framework: UI + API + DB + Kafka + distributed-trace assertions; local / Jenkins / cloud",
+  "scripts": {
+    "stack:up": "docker compose --profile infra up -d --build --wait",
+    "stack:up:tracing": "cross-env OTLP_ENDPOINT=http://jaeger:4318 docker compose --profile infra --profile tracing up -d --build --wait",
+    "stack:down": "docker compose --profile infra --profile tracing --profile tools down -v",
+    "stack:logs": "docker compose --profile infra logs -f --tail=100",
+    "test": "playwright test",
+    "test:local": "cross-env TEST_ENV=local playwright test --project=chromium --project=api --project=db --project=integration",
+    "test:ui": "playwright test --project=chromium",
+    "test:ui:all": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:api": "playwright test --project=api",
+    "test:db": "playwright test --project=db",
+    "test:integration": "playwright test --project=integration",
+    "test:smoke": "playwright test --project=chromium --project=api --grep @smoke",
+    "test:headed": "playwright test --project=chromium --headed",
+    "test:debug": "playwright test --project=chromium --debug",
+    "test:browserstack": "cross-env CLOUD_PROVIDER=browserstack playwright test --project=cloud-chrome --project=cloud-firefox --project=cloud-webkit",
+    "test:lambdatest": "cross-env CLOUD_PROVIDER=lambdatest playwright test --project=cloud-chrome --project=cloud-firefox --project=cloud-webkit",
+    "test:demo": "cross-env PW_SLOWMO=400 playwright test --project=chromium --headed --workers=1 tests/e2e tests/ui/orders.spec.ts",
+    "docs:cases": "node tools/gen-test-catalog.mjs",
+    "allure:clean": "node -e \"for (const d of ['allure-results','allure-report']) require('fs').rmSync(d,{recursive:true,force:true})\"",
+    "allure:generate": "allure generate ./allure-results",
+    "allure:open": "allure open ./allure-report",
+    "report": "playwright show-report reports/html",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "install:browsers": "playwright install --with-deps"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "allure": "^3.0.0",
+    "allure-js-commons": "^3.0.0",
+    "allure-playwright": "^3.0.0",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.7",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.13.1",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

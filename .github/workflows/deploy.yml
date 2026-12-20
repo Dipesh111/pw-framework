@@ -1,0 +1,55 @@
+name: Deploy & smoke test
+# Redeploys the free VM on every push to main, then runs @smoke tests against it.
+# Repository secrets: VM_HOST, VM_USER, VM_SSH_KEY (private key), BASE_URL (e.g. http://<vm-ip>:8080)
+# Optional secret: QA_SECRETS_ENV (multi-line "KEY=value" for DB_URL / KAFKA_*, needs an SSH tunnel or open ports)
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'docker-compose.yml', 'deploy/**']
+  workflow_dispatch:
+
+concurrency: { group: deploy-vm, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Redeploy over SSH
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new "$VM_USER@$VM_HOST" 'cd app && ./deploy/update.sh'
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install && npx playwright install --with-deps chromium
+      - name: Optional DB/Kafka credentials
+        env: { QA_SECRETS_ENV: '${{ secrets.QA_SECRETS_ENV }}' }
+        run: '[ -z "$QA_SECRETS_ENV" ] || printf "%s\n" "$QA_SECRETS_ENV" > .env.secrets'
+      - name: Smoke tests against the deployed stack
+        env:
+          CI: 'true'
+          TEST_ENV: qa
+          BASE_URL: ${{ secrets.BASE_URL }}
+        run: npx playwright test --project=chromium --project=api --project=integration --grep @smoke
+      - if: always()
+        run: npx allure generate ./allure-results || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-reports
+          path: |
+            reports/
+            test-results/
+            allure-results/
+            allure-report/

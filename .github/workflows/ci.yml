@@ -1,0 +1,49 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Test framework typecheck
+        run: npm install && npm run typecheck
+      - name: Backend syntax check
+        run: |
+          cd backend && npm install --omit=dev
+          for f in $(find . -name '*.js' -not -path './node_modules/*'); do node --check "$f"; done
+      - name: Compose file is valid
+        run: docker compose --profile infra --profile tracing --profile tools config -q
+
+  full-stack-tests:
+    # Boots Kafka + Postgres + all services on the runner and runs every non-cloud suite
+    runs-on: ubuntu-latest
+    needs: static-checks
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install && npx playwright install --with-deps chromium
+      - run: npm run stack:up
+      - run: npm run test:local
+        env: { CI: 'true' }
+      - if: always()
+        run: npx allure generate ./allure-results || true
+      - if: always()
+        run: docker compose --profile infra logs --no-color --tail=300 > stack.log 2>&1 || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            reports/
+            test-results/
+            allure-results/
+            allure-report/
+            stack.log
