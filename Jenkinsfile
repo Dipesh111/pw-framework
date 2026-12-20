@@ -1,5 +1,5 @@
 // Plugins: Docker Pipeline, HTML Publisher, JUnit, Credentials Binding, Timestamper
-// Agent: Linux with Docker + docker compose v2 (needed for TEST_ENV=local, which boots the whole stack)
+// Agent: Linux with Docker. The application is deployed elsewhere; this pipeline only runs the tests against BASE_URL.
 // Credentials (create only the ones you use):
 //   browserstack-creds | lambdatest-creds : Username/Password (EXECUTION != local)
 //   qa-secrets-env : Secret file with DB_URL=... / KAFKA_* lines (TEST_ENV=qa and USE_SECRETS_FILE=true)
@@ -33,12 +33,12 @@ pipeline {
     options {
         timestamps()
         timeout(time: 75, unit: 'MINUTES')
-        disableConcurrentBuilds()          // the local stack uses fixed host ports
+        disableConcurrentBuilds()          // runs share one deployed environment and its test data
         buildDiscarder(logRotator(numToKeepStr: '30'))
     }
 
     parameters {
-        choice(name: 'TEST_ENV',  choices: ['qa', 'local'], description: 'local = boot the full stack (Kafka, Postgres, services) on this agent; qa = test an already deployed stack (env/.env.qa or BASE_URL)')
+        choice(name: 'TEST_ENV',  choices: ['qa', 'local'], description: 'qa = the deployed environment (BASE_URL); local = an app already running on this machine (env/.env.local)')
         choice(name: 'EXECUTION', choices: ['local', 'browserstack', 'lambdatest'], description: 'local = browsers in the Playwright container; others = cloud grid (requires TEST_ENV=qa, the app must be publicly reachable)')
         choice(name: 'SUITE',     choices: ['all', 'ui', 'api', 'db', 'integration', 'smoke'], description: 'Which tests to run')
         choice(name: 'BROWSER',   choices: ['chromium', 'firefox', 'webkit'], description: 'Browser when EXECUTION=local')
@@ -63,16 +63,9 @@ pipeline {
             steps {
                 script {
                     if (params.EXECUTION != 'local' && params.TEST_ENV == 'local') {
-                        error('Cloud browsers cannot reach a stack running on the Jenkins agent. Use TEST_ENV=qa with a publicly reachable BASE_URL.')
+                        error('Cloud browsers cannot reach an app running on this machine. Use TEST_ENV=qa with a publicly reachable BASE_URL.')
                     }
                 }
-            }
-        }
-
-        stage('Start stack') {
-            when { expression { params.TEST_ENV == 'local' } }
-            steps {
-                sh 'docker compose --profile infra up -d --build --wait'
             }
         }
 
@@ -92,7 +85,7 @@ pipeline {
                     def grep = params.GREP?.trim() ?: (params.SUITE == 'smoke' ? '@smoke' : '')
                     if (grep) { args += " --grep \"${grep}\"" }
 
-                    // --network=host lets the container reach the compose stack on localhost
+                    // --network=host so the container can reach services (and tunnels) on this machine
                     docker.image(env.PW_IMAGE).inside('--ipc=host --network=host -e HOME=/tmp') {
                         sh '[ -f package-lock.json ] && npm ci || npm install'
                         sh 'npm run typecheck'
@@ -122,16 +115,9 @@ pipeline {
                 keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true
             ])
             archiveArtifacts artifacts: 'reports/**, test-results/**, allure-results/**, allure-report/**', allowEmptyArchive: true
-            script {
-                if (params.TEST_ENV == 'local') {
-                    sh 'docker compose --profile infra logs --no-color --tail=300 > stack.log 2>&1 || true'
-                    archiveArtifacts artifacts: 'stack.log', allowEmptyArchive: true
-                    sh 'docker compose --profile infra down -v || true'
-                }
-            }
             sh 'rm -f .env.secrets'
         }
         // failure { slackSend(...) / emailext(...) }  <- add notifications here
-        cleanup { cleanWs() }   
+        cleanup { cleanWs() }
     }
 }

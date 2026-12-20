@@ -1,8 +1,21 @@
-name: CI
+name: Test automation
+# This repository only holds tests. It runs against the DEPLOYED system (BASE_URL), so it can run on:
+#   - every push / pull request to this repo (QA changed a test)
+#   - every night (catch regressions even when nobody pushed)
+#   - manually (Run workflow), and from the app repository's deploy pipeline (which checks this repo out)
+# Repository secrets: BASE_URL (http://<vm-ip>:8080), VM_HOST, VM_USER, VM_SSH_KEY (private key)
 on:
-  pull_request:
   push:
-    branches-ignore: [main]
+  pull_request:
+  schedule:
+    - cron: '30 20 * * 0-4'          # 02:00 IST, Mon-Fri
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'smoke = @smoke tests only, full = every suite'
+        type: choice
+        options: [smoke, full]
+        default: full
 
 jobs:
   static-checks:
@@ -10,33 +23,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - name: Test framework typecheck
-        run: npm install && npm run typecheck
-      - name: Backend syntax check
-        run: |
-          cd backend && npm install --omit=dev
-          for f in $(find . -name '*.js' -not -path './node_modules/*'); do node --check "$f"; done
-      - name: Compose file is valid
-        run: docker compose --profile infra --profile tracing --profile tools config -q
+        with: { node-version: 22 }
+      - run: npm ci && npm run typecheck
 
-  full-stack-tests:
-    # Boots Kafka + Postgres + all services on the runner and runs every non-cloud suite
-    runs-on: ubuntu-latest
+  tests:
     needs: static-checks
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install && npx playwright install --with-deps chromium
-      - run: npm run stack:up
-      - run: npm run test:local
-        env: { CI: 'true' }
+        with: { node-version: 22 }
+      - run: npm ci && npx playwright install --with-deps chromium
+      - name: Open SSH tunnel to the VM (DB, Kafka, Jaeger are not public)
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_vm && chmod 600 ~/.ssh/id_vm
+          ssh -i ~/.ssh/id_vm -o StrictHostKeyChecking=accept-new -o ExitOnForwardFailure=yes -f -N \
+            -L 15432:localhost:5432 -L 29092:localhost:29092 -L 16686:localhost:16686 "$VM_USER@$VM_HOST"
+      - name: Run automation against the deployed system
+        env:
+          CI: 'true'
+          TEST_ENV: qa
+          BASE_URL: ${{ secrets.BASE_URL }}
+          DB_URL: postgres://shop:shop@localhost:15432/shop
+          KAFKA_BROKERS: localhost:29092
+          JAEGER_URL: http://localhost:16686
+          SUITE: ${{ inputs.suite || 'full' }}
+        run: |
+          GREP=""
+          [ "$SUITE" = "smoke" ] && GREP='--grep @smoke'
+          npx playwright test --project=setup --project=chromium --project=api --project=db --project=integration $GREP
       - if: always()
         run: npx allure generate ./allure-results || true
-      - if: always()
-        run: docker compose --profile infra logs --no-color --tail=300 > stack.log 2>&1 || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -46,4 +69,3 @@ jobs:
             test-results/
             allure-results/
             allure-report/
-            stack.log

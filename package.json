@@ -4,10 +4,6 @@
   "private": true,
   "description": "Production-grade Playwright framework: UI + API + DB + Kafka + distributed-trace assertions; local / Jenkins / cloud",
   "scripts": {
-    "stack:up": "docker compose --profile infra up -d --build --wait",
-    "stack:up:tracing": "cross-env OTLP_ENDPOINT=http://jaeger:4318 docker compose --profile infra --profile tracing up -d --build --wait",
-    "stack:down": "docker compose --profile infra --profile tracing --profile tools down -v",
-    "stack:logs": "docker compose --profile infra logs -f --tail=100",
     "test": "playwright test",
     "test:local": "cross-env TEST_ENV=local playwright test --project=chromium --project=api --project=db --project=integration",
     "test:ui": "playwright test --project=chromium",
