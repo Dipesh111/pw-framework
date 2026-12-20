@@ -8,7 +8,7 @@ runcmd:
   - curl -fsSL https://get.docker.com | sh
   - iptables -I INPUT 6 -p tcp --dport 8080 -j ACCEPT
   - netfilter-persistent save
-  - git clone https://github.com/REPO_OWNER/REPO_NAME.git /home/ubuntu/app
+  - git clone https://github.com/dipesh111/pw-framework.git /home/ubuntu/app
   - printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > /home/ubuntu/app/.env
   - chown -R ubuntu:ubuntu /home/ubuntu/app
   - usermod -aG docker ubuntu
