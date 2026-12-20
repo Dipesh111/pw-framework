@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { BasePage } from './BasePage';
+import { CARDS, ORDER, uiCard } from '../utils/testData';
 
 export interface UiOrderInput {
   sku: string;
@@ -18,7 +19,7 @@ export class ShopPage extends BasePage {
     await expect(this.currentUser).not.toBeEmpty(); // page finished bootstrapping
   }
 
-  async placeOrder({ sku, quantity = 1, card = '4242 4242 4242 4242' }: UiOrderInput) {
+  async placeOrder({ sku, quantity = ORDER.quantity.default, card = uiCard(CARDS.ok) }: UiOrderInput) {
     await this.page.getByTestId('product-select').selectOption(sku);
     await this.page.getByTestId('quantity-input').fill(String(quantity));
     await this.page.getByTestId('card-input').fill(card);

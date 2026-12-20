@@ -1,0 +1,39 @@
+{
+  "services": {
+    "gateway": "gateway",
+    "order": "order-service",
+    "inventory": "inventory-service",
+    "payment": "payment-service",
+    "notification": "notification-service"
+  },
+  "health": {
+    "ok": "ok",
+    "up": "up",
+    "components": ["auth", "inventory", "order", "payment", "notification", "trace"]
+  },
+  "traceStatus": {
+    "ok": "ok"
+  },
+  "topics": {
+    "orders": "orders.events",
+    "inventory": "inventory.events",
+    "payments": "payments.events",
+    "notifications": "notifications.events"
+  },
+  "events": {
+    "orderCreated": "OrderCreated",
+    "orderConfirmed": "OrderConfirmed",
+    "orderCancelled": "OrderCancelled",
+    "stockReserved": "StockReserved",
+    "stockRejected": "StockRejected",
+    "stockReleased": "StockReleased",
+    "paymentProcessed": "PaymentProcessed",
+    "paymentFailed": "PaymentFailed",
+    "notificationSent": "NotificationSent"
+  },
+  "headers": {
+    "correlationId": "x-correlation-id",
+    "eventType": "x-event-type",
+    "sourceService": "x-source-service"
+  }
+}

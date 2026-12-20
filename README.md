@@ -69,6 +69,25 @@ ssh -i "$HOME\Downloads\ssh-key-2026-12-20.key" -N -L 15432:localhost:5432 -L 29
 
 Without the tunnel, UI and API tests still run; DB, Kafka and Jaeger tests are skipped. The VM's public IP may change if the VM is recreated.
 
+### 2.4 Access details (demo environment)
+
+Demo values for the test VM only. Never reuse them for anything real.
+
+| What | Value |
+|---|---|
+| App (UI + API) | http://137.23.34.158:8080 |
+| Normal user | `qa_user` / `Password123!` |
+| Locked user | `locked_user` / `Password123!` (locked on purpose) |
+| Postgres (needs tunnel) | host `localhost`, port `15432`, database `shop`, user `shop`, password `shop` |
+| Postgres URL | `postgres://shop:shop@localhost:15432/shop` |
+| Jaeger UI (needs tunnel) | http://localhost:16686 (no login) |
+| Kafka UI (needs tunnel) | http://localhost:8090 (no login) |
+| Kafka brokers (needs tunnel) | `localhost:29092` |
+
+Test cards: `4242424242424242` succeeds, `4000000000000002` is declined, `4000000000009995` has insufficient funds.
+Test SKUs: `SKU-LAPTOP`, `SKU-MOUSE`, `SKU-TRACKED`, `SKU-OOS` (out of stock on purpose).
+The same values are defined in `test-data/` and `env/`; change them there, not in the tests.
+
 ## 3. Run the tests
 
 ```bash

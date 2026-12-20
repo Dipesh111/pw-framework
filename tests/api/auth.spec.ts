@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures';
 import { env } from '../../src/config/env';
+import { AUTH, ERRORS } from '../../src/utils/testData';
 
 test.describe('Auth API', () => {
   test('TC-AUTH-01 login returns a token @smoke', async ({ authApi }) => {
@@ -11,9 +12,9 @@ test.describe('Auth API', () => {
   });
 
   test('TC-AUTH-02 wrong password -> 401', async ({ authApi }) => {
-    const res = await authApi.login(env.users.standard.username, 'wrong');
+    const res = await authApi.login(env.users.standard.username, AUTH.wrongPassword);
     expect(res.status()).toBe(401);
-    expect((await res.json()).error).toBe('Invalid username or password');
+    expect((await res.json()).error).toBe(ERRORS.invalidCredentials);
   });
 
   test('TC-AUTH-03 missing fields -> 400', async ({ api }) => {
@@ -37,6 +38,6 @@ test.describe('Auth API', () => {
   });
 
   test('TC-AUTH-07 garbage token -> 401', async ({ authApi }) => {
-    expect((await authApi.me('not.a.jwt')).status()).toBe(401);
+    expect((await authApi.me(AUTH.malformedToken)).status()).toBe(401);
   });
 });

@@ -1,0 +1,7 @@
+{
+  "skuRequired": "sku is required",
+  "quantityRange": "quantity must be",
+  "invalidCard": "Invalid card number",
+  "invalidCredentials": "Invalid username or password",
+  "accountLocked": "locked"
+}

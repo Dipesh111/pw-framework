@@ -1,0 +1,36 @@
+{
+  "orderStatus": {
+    "pending": "PENDING",
+    "confirmed": "CONFIRMED",
+    "cancelled": "CANCELLED"
+  },
+  "reasons": {
+    "cardDeclined": "card_declined",
+    "insufficientFunds": "insufficient_funds",
+    "outOfStock": "out_of_stock",
+    "paymentFailed": "payment_failed"
+  },
+  "paymentStatus": {
+    "processed": "PROCESSED",
+    "failed": "FAILED"
+  },
+  "reservationStatus": {
+    "reserved": "RESERVED",
+    "released": "RELEASED",
+    "rejected": "REJECTED"
+  },
+  "notification": {
+    "types": {
+      "orderConfirmed": "ORDER_CONFIRMED",
+      "orderCancelled": "ORDER_CANCELLED"
+    },
+    "status": {
+      "sent": "SENT"
+    }
+  },
+  "formats": {
+    "transactionId": "^txn_",
+    "passwordHash": "^\\$2[aby]\\$"
+  },
+  "correlationIdPrefix": "pw"
+}

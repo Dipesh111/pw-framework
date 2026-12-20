@@ -1,0 +1,11 @@
+{
+  "valid": {
+    "ok": "4242424242424242",
+    "declined": "4000000000000002",
+    "insufficientFunds": "4000000000009995"
+  },
+  "invalid": {
+    "tooShort": "1234",
+    "nonNumeric": "abcd-efgh-ijkl-mnop"
+  }
+}

@@ -1,5 +1,5 @@
 import { test, expect } from '../../src/fixtures';
-import { SKUS } from '../../src/utils/testData';
+import { ORDER, SKUS, UNKNOWN } from '../../src/utils/testData';
 
 test.describe('Products API', () => {
   test('TC-PROD-01 requires authentication', async ({ api }) => {
@@ -17,12 +17,12 @@ test.describe('Products API', () => {
   });
 
   test('TC-PROD-03 stock endpoint validates input', async ({ shop }) => {
-    const res = await shop.setStockRaw(SKUS.mouse, -5);
+    const res = await shop.setStockRaw(SKUS.mouse, ORDER.stock.invalid);
     expect(res.status()).toBe(400);
   });
 
   test('TC-PROD-04 stock endpoint -> 404 for unknown sku', async ({ shop }) => {
-    const res = await shop.setStockRaw('NOPE', 1);
+    const res = await shop.setStockRaw(UNKNOWN.sku, ORDER.stock.valid);
     expect(res.status()).toBe(404);
   });
 });

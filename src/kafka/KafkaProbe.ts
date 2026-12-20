@@ -1,6 +1,7 @@
 import { Consumer, EachMessagePayload, Kafka, KafkaConfig, logLevel } from 'kafkajs';
 import { randomUUID } from 'crypto';
 import { env } from '../config/env';
+import { TOPICS } from '../utils/testData';
 
 export interface DomainEvent {
   eventId: string;
@@ -17,7 +18,7 @@ export interface ReceivedEvent {
   event: DomainEvent;
 }
 
-export const DOMAIN_TOPICS = ['orders.events', 'inventory.events', 'payments.events', 'notifications.events'];
+export const DOMAIN_TOPICS = Object.values(TOPICS);
 
 function kafkaConfig(): KafkaConfig {
   const { ca, cert, key, ssl, sasl, brokers } = env.kafka;

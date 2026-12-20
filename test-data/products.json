@@ -1,0 +1,9 @@
+{
+  "skus": {
+    "laptop": "SKU-LAPTOP",
+    "mouse": "SKU-MOUSE",
+    "tracked": "SKU-TRACKED",
+    "outOfStock": "SKU-OOS"
+  },
+  "unknownSku": "DOES-NOT-EXIST"
+}

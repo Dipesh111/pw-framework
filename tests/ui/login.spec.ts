@@ -1,5 +1,6 @@
 import { test, expect } from '../../src/fixtures';
 import { env } from '../../src/config/env';
+import { AUTH, ERRORS } from '../../src/utils/testData';
 
 test.describe('Login', () => {
   test.use({ storageState: { cookies: [], origins: [] } }); // start logged out
@@ -13,14 +14,14 @@ test.describe('Login', () => {
 
   test('TC-LOGIN-02 wrong password shows an error', async ({ loginPage }) => {
     await loginPage.open();
-    await loginPage.login(env.users.standard.username, 'not-the-password');
-    await expect(loginPage.error).toHaveText('Invalid username or password');
+    await loginPage.login(env.users.standard.username, AUTH.wrongPassword);
+    await expect(loginPage.error).toHaveText(ERRORS.invalidCredentials);
   });
 
   test('TC-LOGIN-03 locked account is rejected', async ({ loginPage }) => {
     await loginPage.open();
     await loginPage.login(env.users.locked.username, env.users.locked.password);
-    await expect(loginPage.error).toContainText('locked');
+    await expect(loginPage.error).toContainText(ERRORS.accountLocked);
   });
 
   test('TC-LOGIN-04 logout returns to the login page', async ({ loginPage, shopPage }) => {

@@ -1,0 +1,22 @@
+{
+  "quantity": {
+    "default": 1,
+    "multiple": 2,
+    "bulk": 3,
+    "min": 1,
+    "max": 10
+  },
+  "stock": {
+    "start": 100,
+    "low": 2,
+    "valid": 1,
+    "invalid": -5,
+    "reserveQuantity": 3,
+    "releaseQuantity": 4,
+    "oversellQuantity": 5
+  },
+  "unknownOrderIds": {
+    "numeric": 2000000000,
+    "nonNumeric": "abc"
+  }
+}

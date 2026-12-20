@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import { test, expect } from '../../src/fixtures';
 import { env } from '../../src/config/env';
 import { FLOWS } from '../../src/utils/spans';
-import { orderPayload } from '../../src/utils/testData';
+import { SERVICES, orderPayload } from '../../src/utils/testData';
 
 const traceIdFor = (correlationId: string) => createHash('sha256').update(correlationId).digest('hex').slice(0, 32);
 
@@ -30,8 +30,6 @@ test.describe('OpenTelemetry / Jaeger', () => {
 
     const body = await (await request.get(`${env.jaegerUrl}/api/traces/${traceId}`)).json();
     const services = Object.values<{ serviceName: string }>(body.data[0].processes).map((p) => p.serviceName);
-    expect(services).toEqual(
-      expect.arrayContaining(['gateway', 'order-service', 'inventory-service', 'payment-service', 'notification-service']),
-    );
+    expect(services).toEqual(expect.arrayContaining(Object.values(SERVICES)));
   });
 });

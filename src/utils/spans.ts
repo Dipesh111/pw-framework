@@ -1,3 +1,5 @@
+import { EVENTS, SERVICES, TOPICS } from './testData';
+
 export interface Span {
   spanId: string;
   service: string;
@@ -40,49 +42,51 @@ export function findSequence(spans: Span[], expected: SpanMatcher[]): { matched:
 }
 
 // ---- Known flows (the contract of the system's event choreography) ----
-const O = 'orders.events', I = 'inventory.events', P = 'payments.events', N = 'notifications.events';
+const O = TOPICS.orders, I = TOPICS.inventory, P = TOPICS.payments, N = TOPICS.notifications;
+const { gateway: GW, order: ORD, inventory: INV, payment: PAY, notification: NOTIF } = SERVICES;
+const E = EVENTS;
 
 export const FLOWS = {
   /** POST /api/orders -> reserve -> pay -> confirm -> notify */
   happyPath: [
-    http('gateway', 'POST /api/orders'),
-    http('order-service', 'POST /orders'),
-    http('inventory-service', 'GET /products/:sku'),
-    produced('order-service', O, 'OrderCreated'),
-    consumed('inventory-service', O, 'OrderCreated'),
-    produced('inventory-service', I, 'StockReserved'),
-    consumed('payment-service', I, 'StockReserved'),
-    produced('payment-service', P, 'PaymentProcessed'),
-    consumed('order-service', P, 'PaymentProcessed'),
-    produced('order-service', O, 'OrderConfirmed'),
-    consumed('notification-service', O, 'OrderConfirmed'),
-    produced('notification-service', N, 'NotificationSent'),
+    http(GW, 'POST /api/orders'),
+    http(ORD, 'POST /orders'),
+    http(INV, 'GET /products/:sku'),
+    produced(ORD, O, E.orderCreated),
+    consumed(INV, O, E.orderCreated),
+    produced(INV, I, E.stockReserved),
+    consumed(PAY, I, E.stockReserved),
+    produced(PAY, P, E.paymentProcessed),
+    consumed(ORD, P, E.paymentProcessed),
+    produced(ORD, O, E.orderConfirmed),
+    consumed(NOTIF, O, E.orderConfirmed),
+    produced(NOTIF, N, E.notificationSent),
   ],
   /** payment declined -> order cancelled -> notify (order branch) */
   paymentDeclined: [
-    http('gateway', 'POST /api/orders'),
-    produced('order-service', O, 'OrderCreated'),
-    produced('inventory-service', I, 'StockReserved'),
-    produced('payment-service', P, 'PaymentFailed'),
-    consumed('order-service', P, 'PaymentFailed'),
-    produced('order-service', O, 'OrderCancelled'),
-    consumed('notification-service', O, 'OrderCancelled'),
-    produced('notification-service', N, 'NotificationSent'),
+    http(GW, 'POST /api/orders'),
+    produced(ORD, O, E.orderCreated),
+    produced(INV, I, E.stockReserved),
+    produced(PAY, P, E.paymentFailed),
+    consumed(ORD, P, E.paymentFailed),
+    produced(ORD, O, E.orderCancelled),
+    consumed(NOTIF, O, E.orderCancelled),
+    produced(NOTIF, N, E.notificationSent),
   ],
   /** payment declined -> stock released (compensation branch; runs in parallel with the order branch) */
   paymentDeclinedCompensation: [
-    produced('payment-service', P, 'PaymentFailed'),
-    consumed('inventory-service', P, 'PaymentFailed'),
-    produced('inventory-service', I, 'StockReleased'),
+    produced(PAY, P, E.paymentFailed),
+    consumed(INV, P, E.paymentFailed),
+    produced(INV, I, E.stockReleased),
   ],
   /** no stock -> order cancelled, payment never attempted */
   outOfStock: [
-    http('gateway', 'POST /api/orders'),
-    produced('order-service', O, 'OrderCreated'),
-    consumed('inventory-service', O, 'OrderCreated'),
-    produced('inventory-service', I, 'StockRejected'),
-    consumed('order-service', I, 'StockRejected'),
-    produced('order-service', O, 'OrderCancelled'),
-    produced('notification-service', N, 'NotificationSent'),
+    http(GW, 'POST /api/orders'),
+    produced(ORD, O, E.orderCreated),
+    consumed(INV, O, E.orderCreated),
+    produced(INV, I, E.stockRejected),
+    consumed(ORD, I, E.stockRejected),
+    produced(ORD, O, E.orderCancelled),
+    produced(NOTIF, N, E.notificationSent),
   ],
 };
