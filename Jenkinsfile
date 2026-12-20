@@ -17,7 +17,7 @@ def runPlaywright(String cmd) {
     }
     def shellCmd = useSecrets ? ('cp "$SECRETS_FILE" .env.secrets && ' + cmd) : cmd
     def extraEnv = []
-    if (params.BASE_URL?.trim()) { extraEnv << "BASE_URL=${params.BASE_URL.trim()}" }
+    if (params.TEST_ENV != 'local' && params.BASE_URL?.trim()) { extraEnv << "BASE_URL=${params.BASE_URL.trim()}" }
     withEnv(extraEnv) {
         if (binds) {
             withCredentials(binds) { sh shellCmd }
@@ -38,11 +38,11 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'TEST_ENV',  choices: ['local', 'qa'], description: 'local = boot the full stack (Kafka, Postgres, services) on this agent; qa = test an already deployed stack (env/.env.qa or BASE_URL)')
+        choice(name: 'TEST_ENV',  choices: ['qa', 'local'], description: 'local = boot the full stack (Kafka, Postgres, services) on this agent; qa = test an already deployed stack (env/.env.qa or BASE_URL)')
         choice(name: 'EXECUTION', choices: ['local', 'browserstack', 'lambdatest'], description: 'local = browsers in the Playwright container; others = cloud grid (requires TEST_ENV=qa, the app must be publicly reachable)')
         choice(name: 'SUITE',     choices: ['all', 'ui', 'api', 'db', 'integration', 'smoke'], description: 'Which tests to run')
         choice(name: 'BROWSER',   choices: ['chromium', 'firefox', 'webkit'], description: 'Browser when EXECUTION=local')
-        string(name: 'BASE_URL',  defaultValue: '', description: 'Optional override of the application URL (TEST_ENV=qa)')
+        string(name: 'BASE_URL',  defaultValue: 'http://137.23.34.158:8080', description: 'Application URL for TEST_ENV=qa (ignored when TEST_ENV=local)')
         string(name: 'GREP',      defaultValue: '', description: 'Optional --grep filter, e.g. @smoke')
         booleanParam(name: 'USE_SECRETS_FILE', defaultValue: false, description: 'TEST_ENV=qa: load DB_URL / KAFKA_* from the qa-secrets-env secret file (enables DB + Kafka assertions)')
     }
