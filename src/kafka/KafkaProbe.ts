@@ -25,7 +25,7 @@ function kafkaConfig(): KafkaConfig {
     clientId: 'pw-probe',
     brokers,
     ssl: ssl ? (ca || cert || key ? { ca: ca ? [ca] : undefined, cert, key } : true) : false,
-    sasl,
+    sasl: sasl as KafkaConfig['sasl'],
     logLevel: logLevel.NOTHING,
     connectionTimeout: 15_000,
   };
