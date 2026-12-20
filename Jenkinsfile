@@ -51,7 +51,7 @@ pipeline {
 
     environment {
         CI = 'true'
-        PW_IMAGE = 'mcr.microsoft.com/playwright:v1.49.1-noble'   // keep in sync with package.json
+        PW_IMAGE = 'mcr.microsoft.com/playwright:v1.66.1-noble'   // keep in sync with package.json
         COMPOSE_PROJECT_NAME = "pw-${BUILD_NUMBER}"
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = '1'
         TEST_ENV = "${params.TEST_ENV}"
@@ -132,6 +132,6 @@ pipeline {
             sh 'rm -f .env.secrets'
         }
         // failure { slackSend(...) / emailext(...) }  <- add notifications here
-        cleanup { cleanWs() }
+        cleanup { cleanWs() }   
     }
 }
